@@ -1,0 +1,26 @@
+{
+    "id": "87559318",
+    "path": "~/Documents/spatial-confounding/analysis/01_build_datasets.R",
+    "project_path": "analysis/01_build_datasets.R",
+    "type": "r_source",
+    "hash": "485214299",
+    "contents": "",
+    "dirty": false,
+    "created": 1765227853626.0,
+    "source_on_save": false,
+    "relative_order": 13,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "8,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1765227857,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1765227857753,
+    "read_only": false,
+    "read_only_alternatives": []
+}
