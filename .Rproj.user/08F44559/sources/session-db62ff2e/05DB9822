@@ -1,0 +1,26 @@
+{
+    "id": "05DB9822",
+    "path": "~/Documents/spatial-confounding/R/models/continuous_spde_inla.R",
+    "project_path": "R/models/continuous_spde_inla.R",
+    "type": "r_source",
+    "hash": "1037579572",
+    "contents": "",
+    "dirty": false,
+    "created": 1765227253980.0,
+    "source_on_save": false,
+    "relative_order": 5,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "90,0",
+        "scrollLine": "55"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1765227258,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1765227258571,
+    "read_only": false,
+    "read_only_alternatives": []
+}

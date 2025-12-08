@@ -1,0 +1,26 @@
+{
+    "id": "01E6008C",
+    "path": "~/Documents/spatial-confounding/R/models/discrete_glm_ngspatial.R",
+    "project_path": "R/models/discrete_glm_ngspatial.R",
+    "type": "r_source",
+    "hash": "1561798099",
+    "contents": "",
+    "dirty": false,
+    "created": 1765227380630.0,
+    "source_on_save": false,
+    "relative_order": 8,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "100,0",
+        "scrollLine": "65"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1765227404,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1765227404251,
+    "read_only": false,
+    "read_only_alternatives": []
+}

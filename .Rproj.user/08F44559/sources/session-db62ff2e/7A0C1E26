@@ -1,0 +1,26 @@
+{
+    "id": "7A0C1E26",
+    "path": "~/Documents/spatial-confounding/R/models/model_registry.R",
+    "project_path": "R/models/model_registry.R",
+    "type": "r_source",
+    "hash": "3414502730",
+    "contents": "",
+    "dirty": false,
+    "created": 1765227527943.0,
+    "source_on_save": false,
+    "relative_order": 12,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "27,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1765227552,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1765227552284,
+    "read_only": false,
+    "read_only_alternatives": []
+}

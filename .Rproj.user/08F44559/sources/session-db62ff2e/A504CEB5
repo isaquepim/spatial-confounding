@@ -1,0 +1,26 @@
+{
+    "id": "A504CEB5",
+    "path": "~/Documents/spatial-confounding/R/models/discrete_models.R",
+    "project_path": "R/models/discrete_models.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1765227444415.0,
+    "source_on_save": false,
+    "relative_order": 11,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "124,0",
+        "scrollLine": "66"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1765227450,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1765227450731,
+    "read_only": false,
+    "read_only_alternatives": []
+}
