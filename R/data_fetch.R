@@ -1,0 +1,145 @@
+# data_fetch.R ---------------------------------------------------------------
+# Functions to fetch/load raw datasets used in the project.
+# No renaming, no adjacency matrices, no plots here.
+# All dataset-specific wrangling happens in data_prepare.R
+# --------------------------------------------------------------------------- #
+
+# Each function returns the raw object(s) as provided by the original package
+# (or local .RData files), so they can be reused in different preparation
+# pipelines if needed.
+
+# SCOTLAND LIP CANCER --------------------------------------------------------
+
+fetch_scotland_raw <- function() {
+  if (!requireNamespace("SpatialEpi", quietly = TRUE)) {
+    stop("Package 'SpatialEpi' is required to fetch the Scotland data.")
+  }
+  
+  env <- new.env(parent = emptyenv())
+  utils::data("scotland", package = "SpatialEpi", envir = env)
+  
+  # SpatialEpi provides 'scotland' and 'scotland_sf'
+  list(
+    scotland    = env$scotland,
+    scotland_sf = env$scotland_sf
+  )
+}
+
+# SLOVENIA STOMACH CANCER ----------------------------------------------------
+
+fetch_slovenia_raw <- function() {
+  if (!requireNamespace("RASCO", quietly = TRUE)) {
+    stop("Package 'RASCO' is required to fetch the Slovenia data.")
+  }
+  
+  env <- new.env(parent = emptyenv())
+  utils::data("slovenia", package = "RASCO", envir = env)
+  
+  env$slovenia
+}
+
+# US INFANT MORTALITY --------------------------------------------------------
+
+fetch_infant_raw <- function() {
+  if (!requireNamespace("ngspatial", quietly = TRUE)) {
+    stop("Package 'ngspatial' is required to fetch the infant data.")
+  }
+  
+  env <- new.env(parent = emptyenv())
+  utils::data("infant", package = "ngspatial", envir = env)
+  utils::data("A",       package = "ngspatial", envir = env)
+  
+  # 'A' is the adjacency matrix used as W
+  list(
+    infant = env$infant,
+    A      = env$A
+  )
+}
+
+# MALARIA IN GAMBIA ----------------------------------------------------------
+
+fetch_gambia_raw <- function() {
+  if (!requireNamespace("geoR", quietly = TRUE)) {
+    stop("Package 'geoR' is required to fetch the Gambia data.")
+  }
+  
+  env <- new.env(parent = emptyenv())
+  utils::data("gambia", package = "geoR", envir = env)
+  
+  env$gambia
+}
+
+# PENNSYLVANIA LUNG CANCER ---------------------------------------------------
+
+fetch_pennLC_raw <- function() {
+  if (!requireNamespace("SpatialEpi", quietly = TRUE)) {
+    stop("Package 'SpatialEpi' is required to fetch the PennLC data.")
+  }
+  
+  env <- new.env(parent = emptyenv())
+  utils::data("pennLC", package = "SpatialEpi", envir = env)
+  
+  # In your existing code you use both pennLC and pennLC_sf
+  list(
+    pennLC    = env$pennLC,
+    pennLC_sf = env$pennLC_sf
+  )
+}
+
+# SIDS -----------------------------------------------------------------------
+
+fetch_sids_raw <- function() {
+  if (!requireNamespace("spData", quietly = TRUE)) {
+    stop("Package 'spData' is required to fetch the SIDS data.")
+  }
+  if (!requireNamespace("sf", quietly = TRUE)) {
+    stop("Package 'sf' is required to read the SIDS shapefile.")
+  }
+  
+  path <- system.file("shapes/sids.gpkg", package = "spData")[1]
+  sf::st_read(path, quiet = TRUE)
+}
+
+# DOWRY DEATHS (INDIA) -------------------------------------------------------
+
+fetch_dowry_raw <- function(path = "data/Dowry_death_2001.Rdata") {
+  if (!file.exists(path)) {
+    stop("Dowry data file not found at: ", path)
+  }
+  
+  env <- new.env(parent = emptyenv())
+  load(path, envir = env)  # expects objects 'carto' and 'Data'
+  
+  list(
+    carto = env$carto,
+    Data  = env$Data
+  )
+}
+
+# LOA LOA WORM ---------------------------------------------------------------
+
+fetch_loaloa_raw <- function() {
+  if (!requireNamespace("RiskMap", quietly = TRUE)) {
+    stop("Package 'RiskMap' is required to fetch the loaloa data.")
+  }
+  
+  env <- new.env(parent = emptyenv())
+  utils::data("loaloa", package = "RiskMap", envir = env)
+  
+  env$loaloa
+}
+
+# (OPTIONAL) convenience wrapper to fetch everything -------------------------
+
+fetch_all_raw <- function(dowry_path = "data/Dowry_death_2001.Rdata") {
+  list(
+    scotland  = fetch_scotland_raw(),
+    slovenia  = fetch_slovenia_raw(),
+    infant    = fetch_infant_raw(),
+    gambia    = fetch_gambia_raw(),
+    pennLC    = fetch_pennLC_raw(),
+    sids      = fetch_sids_raw(),
+    dowry     = fetch_dowry_raw(path = dowry_path),
+    loaloa    = fetch_loaloa_raw()
+  )
+}
