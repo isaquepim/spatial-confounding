@@ -16,12 +16,11 @@ fetch_scotland_raw <- function() {
   }
   
   env <- new.env(parent = emptyenv())
-  utils::data("scotland", package = "SpatialEpi", envir = env)
+  utils::data("scotland_sf", package = "SpatialEpi", envir = env)
   
   # SpatialEpi provides 'scotland' and 'scotland_sf'
   list(
-    scotland    = env$scotland,
-    scotland_sf = env$scotland_sf
+    scotland    = env$scotland_sf
   )
 }
 
@@ -77,6 +76,7 @@ fetch_pennLC_raw <- function() {
   }
   
   env <- new.env(parent = emptyenv())
+  utils::data("pennLC_sf", package = "SpatialEpi", envir = env)
   utils::data("pennLC", package = "SpatialEpi", envir = env)
   
   # In your existing code you use both pennLC and pennLC_sf
@@ -102,7 +102,7 @@ fetch_sids_raw <- function() {
 
 # DOWRY DEATHS (INDIA) -------------------------------------------------------
 
-fetch_dowry_raw <- function(path = "data/Dowry_death_2001.Rdata") {
+fetch_dowry_raw <- function(path = "data-raw/Dowry_death_2001.Rdata") {
   if (!file.exists(path)) {
     stop("Dowry data file not found at: ", path)
   }
@@ -129,9 +129,32 @@ fetch_loaloa_raw <- function() {
   env$loaloa
 }
 
+# COVID US (Guan 2022) ------------------------------------------------------
+
+fetch_covid_us_raw <- function(
+    adj_path  = "data-raw/county_neighborhood_matrix.txt",
+    data_path = "data-raw/covid_data2.txt"
+) {
+  if (!file.exists(adj_path)) {
+    stop("Adjacency file not found at: ", adj_path)
+  }
+  if (!file.exists(data_path)) {
+    stop("COVID data file not found at: ", data_path)
+  }
+  
+  adj_matrix <- as.matrix(utils::read.table(file = adj_path))
+  covid_df   <- utils::read.table(file = data_path, header = TRUE)
+  
+  list(
+    adj_matrix = adj_matrix,
+    covid      = covid_df
+  )
+}
+
+
 # (OPTIONAL) convenience wrapper to fetch everything -------------------------
 
-fetch_all_raw <- function(dowry_path = "data/Dowry_death_2001.Rdata") {
+fetch_all_raw <- function(dowry_path = "data-raw/Dowry_death_2001.Rdata") {
   list(
     scotland  = fetch_scotland_raw(),
     slovenia  = fetch_slovenia_raw(),

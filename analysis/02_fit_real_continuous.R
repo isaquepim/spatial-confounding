@@ -13,7 +13,7 @@ source("R/plotting/plot_estimates.R")
 # 1) Forestry dataset -------------------------------------------------------
 
 # Assumes data/defol_2013.Rdata exists and contains object 'dat'
-load("data/defol_2013.Rdata")  # -> dat
+load("data-raw/defol_2013.Rdata")  # -> dat
 
 # Rescale coordinates to [0,1] for numerical stability
 dat <- dat %>%
@@ -52,10 +52,14 @@ res_gambia <- fit_spatial_models(
   k_sp         = 20
 )
 
+# Gambia individual data
+
+load("data/gambia_individual_data.RData")
+
 # 3) Plot and save estimates for all covariates -----------------------------
 
 all_results <- list(
-  forestry = res_forestry,
+  #forestry = res_forestry,
   gambia   = res_gambia
 )
 

@@ -58,7 +58,7 @@ prepare_scotland_lip_cancer <- function(scotland_sf) {
 # Convenience wrapper: fetch + prepare in one step
 build_scotland_lip_cancer <- function() {
   raw <- fetch_scotland_raw()
-  prepare_scotland_lip_cancer(raw$scotland_sf)
+  prepare_scotland_lip_cancer(raw$scotland)
 }
 
 # 2) Slovenia stomach cancer (Reich et al., 2006) ----------------------------
@@ -239,7 +239,7 @@ prepare_dowry <- function(carto, Data) {
   )
 }
 
-build_dowry <- function(path = "data/Dowry_death_2001.Rdata") {
+build_dowry <- function(path = "data-raw/Dowry_death_2001.Rdata") {
   raw <- fetch_dowry_raw(path = path)
   prepare_dowry(raw$carto, raw$Data)
 }
@@ -256,3 +256,119 @@ build_loaloa <- function() {
   raw <- fetch_loaloa_raw()
   prepare_loaloa(raw)
 }
+
+# 9) COVID US data (Guan 2022) ---------------------------------------------
+
+# Helper: scale all covariates exactly as in the Guan code ------------------
+
+scale_covid_covariates <- function(covid) {
+  # use standardise_numeric() helper for convenience (center + scale)
+  covid$education           <- standardise_numeric(covid$education)
+  covid$poverty             <- standardise_numeric(covid$poverty)
+  covid$pct_owner_occ       <- standardise_numeric(covid$pct_owner_occ)
+  covid$pct_blk             <- standardise_numeric(covid$pct_blk)
+  covid$hispanic            <- standardise_numeric(covid$hispanic)
+  covid$prime_pecent        <- standardise_numeric(covid$prime_pecent)
+  covid$mid_pecent          <- standardise_numeric(covid$mid_pecent)
+  covid$older_pecent        <- standardise_numeric(covid$older_pecent)
+  covid$obese               <- standardise_numeric(covid$obese)
+  covid$smoke               <- standardise_numeric(covid$smoke)
+  covid$popdensity          <- standardise_numeric(covid$popdensity)
+  covid$medhouseholdincome  <- standardise_numeric(covid$medhouseholdincome)
+  covid$medianhousevalue    <- standardise_numeric(covid$medianhousevalue)
+  covid$mean_summer_temp    <- standardise_numeric(covid$mean_summer_temp)
+  covid$mean_winter_temp    <- standardise_numeric(covid$mean_winter_temp)
+  covid$mean_summer_rm      <- standardise_numeric(covid$mean_summer_rm)
+  covid$mean_winter_rm      <- standardise_numeric(covid$mean_winter_rm)
+  covid$beds                <- standardise_numeric(covid$beds)
+  covid$date_since_social   <- standardise_numeric(covid$date_since_social)
+  covid$date_since          <- standardise_numeric(covid$date_since)
+  
+  covid
+}
+
+# Design matrix X.cov as in the paper/code ----------------------------------
+
+build_covid_design_matrix <- function(covid_scaled) {
+  X_cov <- cbind(
+    covid_scaled$popdensity,
+    covid_scaled$poverty,
+    covid_scaled$medianhousevalue,
+    covid_scaled$medhouseholdincome,
+    covid_scaled$pct_owner_occ,
+    covid_scaled$education,
+    covid_scaled$pct_blk,
+    covid_scaled$hispanic,
+    covid_scaled$older_pecent,
+    covid_scaled$prime_pecent,
+    covid_scaled$mid_pecent,
+    covid_scaled$date_since_social,
+    covid_scaled$date_since,
+    covid_scaled$beds,
+    covid_scaled$obese,
+    covid_scaled$smoke,
+    covid_scaled$mean_summer_temp,
+    covid_scaled$mean_winter_temp,
+    covid_scaled$mean_summer_rm,
+    covid_scaled$mean_winter_rm
+  )
+  
+  colnames(X_cov) <- c(
+    "popdensity", "poverty", "medianhousevalue",
+    "medhouseholdincome", "pct_owner_occ", "education",
+    "pct_blk", "hispanic", "older_pecent", "prime_pecent", "mid_pecent",
+    "date_since_social", "date_since", "beds", "obese", "smoke",
+    "mean_summer_temp", "mean_winter_temp", "mean_summer_rm", "mean_winter_rm"
+  )
+  
+  X_cov
+}
+
+# Main preparation function -------------------------------------------------
+
+prepare_covid_us <- function(covid_raw, adj_matrix) {
+  
+  # 1. Scale covariates as in the Guan script
+  covid_scaled <- scale_covid_covariates(covid_raw)
+  
+  # 2. Population and scaled population (scale with no centering)
+  pop         <- covid_scaled$population
+  pop_scaled  <- scale(pop, center = FALSE)   # matches original code
+  pop_scaled  <- as.numeric(pop_scaled)
+  
+  # 3. Response and reduced dataset indicator (confirmed >= 10)
+  deaths <- covid_scaled$Deaths
+  ind    <- covid_scaled$Confirmed >= 10
+  
+  y_na <- deaths
+  y_na[!ind] <- NA
+  
+  pop_scaled_na <- pop_scaled
+  pop_scaled_na[!ind] <- NA
+  
+  # 4. Design matrix X.cov
+  X_cov <- build_covid_design_matrix(covid_scaled)
+  
+  list(
+    covid          = covid_scaled,     # full scaled dataframe
+    adj_matrix     = adj_matrix,       # adjacency matrix (counties)
+    pop            = pop,
+    pop_scaled     = pop_scaled,
+    deaths         = deaths,
+    deaths_na      = y_na,             # y.na in original code
+    pop_scaled_na  = pop_scaled_na,    # pop.scaled.na in original code
+    ind_reduced    = ind,              # logical index (Confirmed >= 10)
+    X_cov          = X_cov             # design matrix used in the paper
+  )
+}
+
+# Builder: fetch + prepare + return -----------------------------------------
+
+build_covid_us <- function(
+    adj_path  = "data-raw/county_neighborhood_matrix.txt",
+    data_path = "data-raw/covid_data2.txt"
+) {
+  raw <- fetch_covid_us_raw(adj_path = adj_path, data_path = data_path)
+  prepare_covid_us(raw$covid, raw$adj_matrix)
+}
+

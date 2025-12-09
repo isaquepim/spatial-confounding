@@ -38,6 +38,18 @@ fit_spatial_models <- function(dat,
     stop("Package 'tibble' is required.")
   }
   
+  # Make sure helper model definitions are available --------------------------
+  
+  if (!exists("fit_model_ns_glm")) {
+    source("R/models/continuous_gam_models.R")
+  }
+  if (!exists("fit_model_spde")) {
+    source("R/models/continuous_spde_inla.R")
+  }
+  if (!exists("fit_model_rsr")) {
+    source("R/models/continuous_rsr_stan.R")
+  }
+  
   message("Fitting continuous spatial models ...")
   
   # 1) Null GLM --------------------------------------------------------------

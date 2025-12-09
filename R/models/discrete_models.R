@@ -6,6 +6,12 @@
 # the fitted model objects.
 # --------------------------------------------------------------------------- #
 
+
+source("R/models/discrete_glm_ngspatial.R")
+source("R/models/discrete_inla_models.R")
+source("R/models/discrete_spectral_models.R")
+
+
 fit_model_spatial_plus_poisson <- function(df_data,
                                            E,
                                            coords,

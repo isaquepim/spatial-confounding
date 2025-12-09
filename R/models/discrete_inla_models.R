@@ -64,8 +64,7 @@ fit_model_spock <- function(df_data,
   
   W_spock <- RASCO::spock(X_spock, spatial_obj)
   
-  # nb2INLA is provided by INLA (in many installations)
-  nb2INLA(graph_file, W_spock)
+  spdep::nb2INLA(graph_file, W_spock)
   
   df_data$ID_region <- seq_len(nrow(df_data))
   

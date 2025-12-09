@@ -56,11 +56,20 @@ save(sids_data, file = "data/sids_data.RData")
 
 # 7) Dowry deaths -----------------------------------------------------------
 
-dowry_data <- build_dowry(path = "data/Dowry_death_2001.Rdata")
+dowry_data <- build_dowry(path = "data-raw/Dowry_death_2001.Rdata")
 save(dowry_data, file = "data/dowry_data.RData")
 
 # loaloa <- build_loaloa()
 # save(loaloa, file = "data/loaloa.RData")
+
+# 9) COVID US data (Guan 2022) ---------------------------------------------
+
+covid_us_data <- build_covid_us(
+  adj_path  = "data-raw/county_neighborhood_matrix.txt",
+  data_path = "data-raw/covid_data2.txt"
+)
+save(covid_us_data, file = "data/covid_us_data.RData")
+
 
 # ------------------------------------------------------------------------- #
 # End of dataset building script.
