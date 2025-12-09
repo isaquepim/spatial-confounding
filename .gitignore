@@ -3,4 +3,4 @@
 .RData
 .Ruserdata
 data/
-stan/rsr_gp_glmm_opt.stan
+stan/rsr_gp_glmm_opt
