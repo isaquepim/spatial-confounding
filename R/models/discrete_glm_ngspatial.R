@@ -32,7 +32,7 @@ fit_model_hh <- function(df_data,
                          covariate = "X",
                          attractive = 10,
                          minit      = 2000,
-                         maxit      = 5000) {
+                         maxit      = 10000) {
   
   if (!requireNamespace("ngspatial", quietly = TRUE)) {
     stop("Package 'ngspatial' is required for the HH model.")
@@ -69,7 +69,7 @@ fit_model_bsf <- function(df_data,
                           covariate = "X",
                           attractive = 10,
                           minit      = 2000,
-                          maxit      = 5000) {
+                          maxit      = 10000) {
   
   if (!requireNamespace("ngspatial", quietly = TRUE)) {
     stop("Package 'ngspatial' is required for the BSF model.")
