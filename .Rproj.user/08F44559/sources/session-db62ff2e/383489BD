@@ -3,7 +3,7 @@
     "path": "~/Documents/spatial-confounding/R/data_prepare.R",
     "project_path": "R/data_prepare.R",
     "type": "r_source",
-    "hash": "2699195711",
+    "hash": "0",
     "contents": "",
     "dirty": false,
     "created": 1765223437161.0,
@@ -12,8 +12,8 @@
     "properties": {
         "source_window_id": "",
         "Source": "Source",
-        "cursorPosition": "323,7",
-        "scrollLine": "281"
+        "cursorPosition": "234,2",
+        "scrollLine": "0"
     },
     "folds": "",
     "lastKnownWriteTime": 1765302120,
