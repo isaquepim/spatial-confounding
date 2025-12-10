@@ -1,6 +1,6 @@
 # continuous_models.R -------------------------------------------------------
 # High-level wrapper to fit all continuous models:
-#   NS, SP, SP+, SPDE, GSEM, RSR (Stan)
+#   NS, SP, SP+, SPDE, GSEM, RSR (Stan or GAM)
 # Returns:
 #   - models:    list of fitted model objects
 #   - estimates: named list of tibble/data.frame, one per covariate
@@ -9,12 +9,15 @@
 fit_spatial_models <- function(dat,
                                response,               # character
                                covariates,            # character vector
-                               coords       = c("x", "y"),
-                               family       = gaussian(),
-                               k_sp         = 100,
-                               method_gam   = "GCV.Cp",
+                               coords        = c("x", "y"),
+                               family        = gaussian(),
+                               k_sp          = 100,
+                               method_gam    = "GCV.Cp",
+                               rsr_engine    = c("stan", "gam"),
                                weights.trial = NULL,
-                               stan_file    = "stan/rsr_gp_glmm_opt.stan") {
+                               stan_file     = "stan/rsr_gp_glmm_opt.stan") {
+  
+  rsr_engine <- match.arg(rsr_engine)
   
   stopifnot(
     "all covariates and response must be in the data" =
@@ -28,14 +31,16 @@ fit_spatial_models <- function(dat,
   if (!requireNamespace("INLA", quietly = TRUE)) {
     stop("Package 'INLA' is required.")
   }
-  if (!requireNamespace("cmdstanr", quietly = TRUE)) {
-    stop("Package 'cmdstanr' is required.")
-  }
-  if (!requireNamespace("posterior", quietly = TRUE)) {
-    stop("Package 'posterior' is required.")
-  }
   if (!requireNamespace("tibble", quietly = TRUE)) {
     stop("Package 'tibble' is required.")
+  }
+  if (rsr_engine == "stan") {
+    if (!requireNamespace("cmdstanr", quietly = TRUE)) {
+      stop("Package 'cmdstanr' is required for RSR with Stan.")
+    }
+    if (!requireNamespace("posterior", quietly = TRUE)) {
+      stop("Package 'posterior' is required for RSR with Stan.")
+    }
   }
   
   # Make sure helper model definitions are available --------------------------
@@ -46,8 +51,12 @@ fit_spatial_models <- function(dat,
   if (!exists("fit_model_spde")) {
     source("R/models/continuous_spde_inla.R")
   }
-  if (!exists("fit_model_rsr")) {
+  if (rsr_engine == "stan" && !exists("fit_model_rsr")) {
     source("R/models/continuous_rsr_stan.R")
+  }
+  # For RSR-GAM we assume fit_rsr_gam() is defined in continuous_gam_models.R
+  if (rsr_engine == "gam" && !exists("fit_rsr_gam")) {
+    source("R/models/continuous_gam_models.R")
   }
   
   message("Fitting continuous spatial models ...")
@@ -106,11 +115,11 @@ fit_spatial_models <- function(dat,
   # 5) SPDE / INLA -----------------------------------------------------------
   message("  - SPDE (INLA)")
   spde_res <- fit_model_spde(
-    dat          = dat,
-    response     = response,
-    covariates   = covariates,
-    coords       = coords,
-    family       = family,
+    dat           = dat,
+    response      = response,
+    covariates    = covariates,
+    coords        = coords,
+    family        = family,
     weights.trial = weights.trial
   )
   m_spde <- spde_res$fit
@@ -126,28 +135,45 @@ fit_spatial_models <- function(dat,
   )
   m_gsem <- gsem_res$fit
   
-  # 7) RSR (Stan) ------------------------------------------------------------
-  message("  - RSR (Stan GP–GLMM)")
-  rsr_res <- fit_model_rsr(
-    dat          = dat,
-    response     = response,
-    covariates   = covariates,
-    coords       = coords,
-    family       = family,
-    weights.trial = weights.trial,
-    m_null       = m_null,
-    stan_file    = stan_file
-  )
-  m_rsr         <- rsr_res$fit
-  beta_draws_rsr <- rsr_res$beta_draws
-  X_rsr_names    <- rsr_res$X_rsr_names
+  # 7) RSR (Stan or GAM) -----------------------------------------------------
+  if (rsr_engine == "stan") {
+    message("  - RSR (Stan GP–GLMM)")
+    rsr_res <- fit_model_rsr(
+      dat           = dat,
+      response      = response,
+      covariates    = covariates,
+      coords        = coords,
+      family        = family,
+      weights.trial = weights.trial,
+      m_null        = m_null,
+      stan_file     = stan_file
+    )
+    m_rsr          <- rsr_res$fit
+    beta_draws_rsr <- rsr_res$beta_draws
+    X_rsr_names    <- rsr_res$X_rsr_names
+  } else {
+    message("  - RSR (GAM-based RSR)")
+    m_rsr <- fit_rsr_gam(
+      dat        = dat,
+      response   = response,
+      covariates = covariates,
+      coords     = coords,
+      k_sp       = k_sp,
+      family     = family,
+      weights    = weights.trial,
+      method     = method_gam
+    )
+    beta_draws_rsr <- NULL
+    X_rsr_names    <- NULL
+  }
   
   # --- Assemble estimates per covariate ------------------------------------
   
   get_ci <- function(est, se) c(est - 1.96 * se, est + 1.96 * se)
+  rsr_label <- if (rsr_engine == "stan") "RSR (Stan)" else "RSR (GAM)"
   
   estimates_list <- lapply(seq_along(covariates), function(i) {
-    cov_name  <- covariates[i]
+    cov_name   <- covariates[i]
     resid_name <- resid_names[i]
     
     # 1. NS
@@ -197,16 +223,23 @@ fit_spatial_models <- function(dat,
     }
     
     # 6. RSR
-    idx <- match(cov_name, X_rsr_names)
-    if (is.na(idx)) {
-      stop("Covariate name '", cov_name, "' not found in Stan design matrix.")
+    if (rsr_engine == "stan") {
+      idx <- match(cov_name, X_rsr_names)
+      if (is.na(idx)) {
+        stop("Covariate name '", cov_name, "' not found in Stan design matrix.")
+      }
+      post     <- beta_draws_rsr[, idx]
+      beta_rsr <- mean(post)
+      ci_rsr   <- as.numeric(stats::quantile(post, probs = c(0.025, 0.975)))
+    } else {  # RSR-GAM
+      summ_rsr <- summary(m_rsr)
+      beta_rsr <- stats::coef(m_rsr)[cov_name]
+      se_rsr   <- summ_rsr$p.table[cov_name, "Std. Error"]
+      ci_rsr   <- get_ci(beta_rsr, se_rsr)
     }
-    post     <- beta_draws_rsr[, idx]
-    beta_rsr <- mean(post)
-    ci_rsr   <- as.numeric(stats::quantile(post, probs = c(0.025, 0.975)))
     
     tibble::tibble(
-      model = c("NS", "SP", "SPDE", "SP+", "GSEM", "RSR"),
+      model = c("NS", "SP", "SPDE", "SP+", "GSEM", rsr_label),
       beta  = c(beta_null, beta_sp, beta_spde,
                 beta_spplus, beta_gsem, beta_rsr),
       q025  = c(ci_null[1], ci_sp[1], ci_spde[1],

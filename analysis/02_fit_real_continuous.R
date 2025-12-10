@@ -27,7 +27,8 @@ res_forestry <- fit_spatial_models(
   response   = "ratio",
   covariates = c("age", "tmin_may_yl0"),
   coords     = c("x", "y"),
-  family     = gaussian()
+  family     = gaussian(),
+  rsr_engine = "gam"
 )
 
 # 2) Gambia malaria (aggregated) -------------------------------------------
@@ -49,7 +50,8 @@ res_gambia <- fit_spatial_models(
   family       = binomial(),
   # total = number of trials (binomial)
   weights.trial = df_data$total,
-  k_sp         = 20
+  k_sp         = 20,
+  rsr_engine = "gam"
 )
 
 # Gambia individual data
@@ -59,7 +61,7 @@ load("data/gambia_individual_data.RData")
 # 3) Plot and save estimates for all covariates -----------------------------
 
 all_results <- list(
-  #forestry = res_forestry,
+  forestry = res_forestry,
   gambia   = res_gambia
 )
 

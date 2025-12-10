@@ -163,6 +163,10 @@ fetch_all_raw <- function(dowry_path = "data-raw/Dowry_death_2001.Rdata") {
     pennLC    = fetch_pennLC_raw(),
     sids      = fetch_sids_raw(),
     dowry     = fetch_dowry_raw(path = dowry_path),
-    loaloa    = fetch_loaloa_raw()
+    loaloa    = fetch_loaloa_raw(),
+    covid_us  = fetch_covid_us_raw
   )
 }
+
+
+

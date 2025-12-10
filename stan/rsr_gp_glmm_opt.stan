@@ -30,39 +30,53 @@ data {
 transformed data {
   matrix[p, p] XtX = crossprod(X);       // X'X
   // Precompute pairwise distances
-  matrix[N, N] D;
-  for (i in 1:N) {
-    D[i, i] = 0.0;
-    for (j in (i + 1):N) {
-      real dx = coords[i,1] - coords[j,1];
-      real dy = coords[i,2] - coords[j,2];
-      real dij = sqrt(dx * dx + dy * dy);
-      D[i, j] = dij;
-      D[j, i] = dij;
-    }
+  //[N, N] D;
+  //for (i in 1:N) {
+  //  D[i, i] = 0.0;
+  //  for (j in (i + 1):N) {
+  //    real dx = coords[i,1] - coords[j,1];
+  //    real dy = coords[i,2] - coords[j,2];
+  //    real dij = sqrt(dx * dx + dy * dy);
+  //    D[i, j] = dij;
+  //    D[j, i] = dij;
+  //  }
+  // Convert coords (matrix) -> array of 2D vectors for GP functions
+  array[N] vector[2] x;
+  for (n in 1:N) {
+    // coords[n] is a row_vector[2]; to_vector gives vector[2]
+    x[n] = to_vector(coords[n]);
+
   }
 }
 parameters {
   vector[p] beta;
-  real log_sigma_eps;             // only used if Gaussian
-  real log_sigma_gp;              // GP marginal sd on log scale
-  real log_rho;                   // range on log scale
+  //real log_sigma_eps;             // only used if Gaussian
+  //real log_sigma_gp;              // GP marginal sd on log scale
+  //real log_rho;                  // range on log scale
+  real<lower=1e-6> sigma_eps;          // error sd
+  real<lower=1e-6> sigma_gp;           // GP marginal sd
+  real<lower=1e-6> rho;                // range
   vector[N] z;                    // std normal for non-centered GP
 }
 transformed parameters {
-  real sigma_eps = exp(log_sigma_eps);
-  real sigma_gp  = exp(log_sigma_gp);
-  real rho       = exp(log_rho);
+  // real sigma_eps = exp(log_sigma_eps);
+  // real sigma_gp  = exp(log_sigma_gp);
+  // real rho       = exp(log_rho);
 
   // Covariance K and its Cholesky
   matrix[N, N] K;
   
-  for (i in 1:N) {
-    for (j in i:N) {
-      real kij = matern_cov(D[i, j], sigma_gp, rho, nu);
-      K[i, j] = kij;
-      K[j, i] = kij;
-    }
+    if (nu == 1) {
+    // Matérn ν = 1/2 → exponential kernel
+    K = gp_exponential_cov(x, sigma_gp, rho);
+  } else if (nu == 3) {
+    // Matérn 3/2
+    K = gp_matern32_cov(x, sigma_gp, rho);
+  } else if (nu == 5) {
+    // Matérn 5/2
+    K = gp_matern52_cov(x, sigma_gp, rho);
+  } else {
+    reject("Only nu in {1 (1/2), 3 (3/2), 5 (5/2)}.");
   }
   // small jitter for numerical stability
   for (i in 1:N) K[i, i] = K[i, i] + 1e-9;
@@ -86,9 +100,16 @@ transformed parameters {
 model {
   // Weakly informative priors (improve geometry vs N(0,100))
   beta          ~ normal(0, 2.5);
-  log_sigma_gp  ~ normal(0, 1);        // sigma_gp ~ lognormal(0,1)
-  log_rho       ~ normal(0, 1);        // rho ~ lognormal(0,1)
-  log_sigma_eps ~ normal(0, 1);        // half-t via <lower=0>
+  
+  //log_sigma_gp  ~ normal(0, 1);        // sigma_gp ~ lognormal(0,1)
+  //log_rho       ~ normal(0, 1);        // rho ~ lognormal
+  
+  // New prior folloqing PC from Dan Simpson
+  
+  sigma_gp ~ exponential(-log(0.05)/5);
+  rho      ~ frechet(1, -log(0.05)*sqrt(0.05));
+  
+  sigma_eps ~ normal(0, 1);        // half-normal via <lower=0>
 
   z ~ std_normal();
 

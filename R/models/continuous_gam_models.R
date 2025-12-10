@@ -171,8 +171,7 @@ fit_model_gsem <- function(dat,
   )
 }
 
-# (Optional) TPS-RSR GAM variant (currently unused) -------------------------
-# You can hook this into the main pipeline later if you want an additional
+# TPS-RSR GAM variant -------------------------
 # RSR-style GAM model.
 
 fit_rsr_gam <- function(dat,
@@ -191,7 +190,7 @@ fit_rsr_gam <- function(dat,
   f_rsr_setup <- stats::reformulate(
     c(
       covariates,
-      sprintf("s(%s, %s, k = %d, bs = 'tp')",
+      sprintf("s(%s, %s, k = %d, bs = 'tp', fx = TRUE)",
               coords[1], coords[2], k_sp)
     ),
     response
