@@ -169,7 +169,50 @@ fit_spatial_models <- function(dat,
   
   # --- Assemble estimates per covariate ------------------------------------
   
-  get_ci <- function(est, se) c(est - 1.96 * se, est + 1.96 * se)
+  get_ci_glm <- function(model, term) {
+    ci <- tryCatch(stats::confint(model, parm = term), error = function(e) NULL)
+    if (!is.null(ci)) {
+      return(as.numeric(ci))
+    }
+    summ <- summary(model)$coefficients
+    est  <- stats::coef(model)[term]
+    se   <- summ[term, "Std. Error"]
+    z    <- stats::qnorm(0.975)
+    c(est - z * se, est + z * se)
+  }
+  
+  get_ci_lm <- function(model, term) {
+    ci <- tryCatch(stats::confint(model, parm = term), error = function(e) NULL)
+    if (!is.null(ci)) {
+      return(as.numeric(ci))
+    }
+    summ <- summary(model)$coefficients
+    est  <- stats::coef(model)[term]
+    se   <- summ[term, "Std. Error"]
+    tval <- stats::qt(0.975, df = model$df.residual)
+    c(est - tval * se, est + tval * se)
+  }
+  
+  get_ci_gam <- function(model, term) {
+    ci <- tryCatch(
+      mgcv::confint.gam(model, parm = term, level = 0.95),
+      error = function(e) NULL
+    )
+    if (!is.null(ci)) {
+      if (is.matrix(ci)) {
+        if (term %in% rownames(ci)) {
+          return(as.numeric(ci[term, ]))
+        }
+        return(as.numeric(ci[1, ]))
+      }
+      return(as.numeric(ci))
+    }
+    summ <- summary(model)$p.table
+    est  <- stats::coef(model)[term]
+    se   <- summ[term, "Std. Error"]
+    tval <- stats::qt(0.975, df = model$df.residual)
+    c(est - tval * se, est + tval * se)
+  }
   rsr_label <- if (rsr_engine == "stan") "RSR (Stan)" else "RSR (GAM)"
   
   estimates_list <- lapply(seq_along(covariates), function(i) {
@@ -177,16 +220,12 @@ fit_spatial_models <- function(dat,
     resid_name <- resid_names[i]
     
     # 1. NS
-    summ_null <- summary(m_null)
     beta_null <- stats::coef(m_null)[cov_name]
-    se_null   <- summ_null$coefficients[cov_name, "Std. Error"]
-    ci_null   <- get_ci(beta_null, se_null)
+    ci_null   <- get_ci_glm(m_null, cov_name)
     
     # 2. SP
-    summ_sp <- summary(m_sp)
     beta_sp <- stats::coef(m_sp)[cov_name]
-    se_sp   <- summ_sp$p.table[cov_name, "Std. Error"]
-    ci_sp   <- get_ci(beta_sp, se_sp)
+    ci_sp   <- get_ci_gam(m_sp, cov_name)
     
     # 3. SPDE
     if (!is.null(m_spde)) {
@@ -206,17 +245,13 @@ fit_spatial_models <- function(dat,
     }
     
     # 4. SP+
-    summ_spplus <- summary(m_spplus)
     beta_spplus <- stats::coef(m_spplus)[resid_name]
-    se_spplus   <- summ_spplus$p.table[resid_name, "Std. Error"]
-    ci_spplus   <- get_ci(beta_spplus, se_spplus)
+    ci_spplus   <- get_ci_gam(m_spplus, resid_name)
     
     # 5. GSEM
     if (!is.null(m_gsem)) {
-      summ_gsem <- summary(m_gsem)
       beta_gsem <- stats::coef(m_gsem)[resid_name]
-      se_gsem   <- summ_gsem$coefficients[resid_name, "Std. Error"]
-      ci_gsem   <- get_ci(beta_gsem, se_gsem)
+      ci_gsem   <- get_ci_lm(m_gsem, resid_name)
     } else {
       beta_gsem <- NA_real_
       ci_gsem   <- c(NA_real_, NA_real_)
@@ -232,10 +267,8 @@ fit_spatial_models <- function(dat,
       beta_rsr <- mean(post)
       ci_rsr   <- as.numeric(stats::quantile(post, probs = c(0.025, 0.975)))
     } else {  # RSR-GAM
-      summ_rsr <- summary(m_rsr)
       beta_rsr <- stats::coef(m_rsr)[cov_name]
-      se_rsr   <- summ_rsr$p.table[cov_name, "Std. Error"]
-      ci_rsr   <- get_ci(beta_rsr, se_rsr)
+      ci_rsr   <- get_ci_gam(m_rsr, cov_name)
     }
     
     tibble::tibble(
