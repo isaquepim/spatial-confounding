@@ -35,7 +35,8 @@ compute_spatial_plus_residuals <- function(dat,
   list(
     dat_resid   = dat_resid,
     resid_names = resid_names,
-    smooth_term = smooth_term
+    smooth_term = smooth_term,
+    k_sp        = k_sp
   )
 }
 
@@ -95,44 +96,78 @@ fit_model_spatial_plus <- function(dat,
                                    covariates,
                                    coords,
                                    family,
-                                   k_sp       = 100,
                                    method_gam = "GCV.Cp",
                                    weights    = NULL,
-                                   resid_info = NULL) {
+                                   error_criterion = c("AIC", "BIC", "RMSE", "MAE", "deviance")) {
   if (!requireNamespace("mgcv", quietly = TRUE)) {
     stop("Package 'mgcv' is required for Spatial+.")
   }
   
-  if (is.null(resid_info)) {
-    resid_info <- compute_spatial_plus_residuals(
+  if (!exists("choose_spatial_plus_df")) {
+    source("R/models/spatial_plus_utils.R")
+  }
+  
+  error_criterion <- match.arg(error_criterion)
+  
+  df_candidates <- choose_spatial_plus_df(nrow(dat))
+  best_metric <- Inf
+  best_fit <- NULL
+  best_resid_info <- NULL
+  
+  for (k_df in df_candidates) {
+    resid_tmp <- compute_spatial_plus_residuals(
       dat        = dat,
       covariates = covariates,
       coords     = coords,
-      k_sp       = k_sp,
+      k_sp       = k_df,
       method_gam = method_gam
     )
+    
+    smooth_term <- resid_tmp$smooth_term
+    resid_names <- resid_tmp$resid_names
+    dat_resid   <- resid_tmp$dat_resid
+    
+    f_spplus <- stats::reformulate(c(resid_names, smooth_term), response)
+    
+    m_spplus <- mgcv::gam(
+      f_spplus,
+      data   = dat_resid,
+      family = family,
+      method = method_gam,
+      weights = weights
+    )
+    
+    metric <- select_spatial_plus_metric(
+      model = m_spplus,
+      data = dat_resid,
+      response = response,
+      criterion = error_criterion
+    )
+    
+    if (metric < best_metric) {
+      best_metric <- metric
+      best_fit <- m_spplus
+      best_resid_info <- resid_tmp
+    }
   }
   
-  smooth_term <- resid_info$smooth_term
-  resid_names <- resid_info$resid_names
-  dat_resid   <- resid_info$dat_resid
+  if (is.null(best_fit)) {
+    stop("Spatial+ model fitting failed for all candidate degrees of freedom.")
+  }
   
-  f_spplus <- stats::reformulate(c(resid_names, smooth_term), response)
-  
-  m_spplus <- mgcv::gam(
-    f_spplus,
-    data   = dat_resid,
-    family = family,
-    method = method_gam,
-    weights = weights
-  )
+  smooth_term <- best_resid_info$smooth_term
+  resid_names <- best_resid_info$resid_names
+  dat_resid   <- best_resid_info$dat_resid
   
   list(
     name        = "SP+",
-    fit         = m_spplus,
+    fit         = best_fit,
     resid_names = resid_names,
     dat_resid   = dat_resid,
-    smooth_term = smooth_term
+    smooth_term = smooth_term,
+    k_sp        = best_resid_info$k_sp,
+    error_metric = best_metric,
+    error_criterion = error_criterion
   )
 }
 
