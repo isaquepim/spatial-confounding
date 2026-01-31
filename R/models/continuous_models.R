@@ -13,6 +13,7 @@ fit_spatial_models <- function(dat,
                                family        = gaussian(),
                                k_sp          = 100,
                                method_gam    = "GCV.Cp",
+                               error_criterion = c("AIC", "BIC", "RMSE", "MAE", "deviance"),
                                rsr_engine    = c("stan", "gam"),
                                weights.trial = NULL,
                                stan_file     = "stan/rsr_gp_glmm_opt.stan") {
@@ -86,16 +87,6 @@ fit_spatial_models <- function(dat,
   )
   m_sp <- sp_res$fit
   
-  # 3) Spatial+ residuals ----------------------------------------------------
-  message("  - Computing Spatial+ residuals")
-  resid_info <- compute_spatial_plus_residuals(
-    dat        = dat,
-    covariates = covariates,
-    coords     = coords,
-    k_sp       = k_sp,
-    method_gam = method_gam
-  )
-  
   # 4) Spatial+ model --------------------------------------------------------
   message("  - SP+ (Spatial+)")
   spplus_res <- fit_model_spatial_plus(
@@ -104,13 +95,13 @@ fit_spatial_models <- function(dat,
     covariates = covariates,
     coords     = coords,
     family     = family,
-    k_sp       = k_sp,
     method_gam = method_gam,
     weights    = weights.trial,
-    resid_info = resid_info
+    error_criterion = error_criterion
   )
   m_spplus    <- spplus_res$fit
   resid_names <- spplus_res$resid_names
+  resid_info  <- spplus_res
   
   # 5) SPDE / INLA -----------------------------------------------------------
   message("  - SPDE (INLA)")

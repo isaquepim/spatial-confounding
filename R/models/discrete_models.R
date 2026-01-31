@@ -17,43 +17,83 @@ fit_model_spatial_plus_poisson <- function(df_data,
                                            coords,
                                            outcome   = "Y",
                                            covariate = "X",
-                                           k_sp      = 100) {
+                                           k_sp      = 100,
+                                           error_criterion = c("AIC", "BIC", "RMSE", "MAE", "deviance")) {
   if (!requireNamespace("mgcv", quietly = TRUE)) {
     stop("Package 'mgcv' is required for Spatial+ Poisson.")
   }
+  if (!exists("choose_spatial_plus_df")) {
+    source("R/models/spatial_plus_utils.R")
+  }
   
-  # Spatial model for X
-  f_x <- stats::as.formula(
-    sprintf("%s ~ s(%s, %s, bs = 'tp')",
-            covariate, coords[1], coords[2])
-  )
+  error_criterion <- match.arg(error_criterion)
+  if (!missing(k_sp) && length(k_sp) > 1L) {
+    df_candidates <- unique(pmin(as.integer(k_sp), floor(nrow(df_data) / 2), 100L))
+  } else {
+    df_candidates <- choose_spatial_plus_df(nrow(df_data))
+  }
+  best_metric <- Inf
+  best_model <- NULL
+  best_data <- NULL
+  best_k <- NULL
   
-  mod_X   <- mgcv::gam(f_x, data = df_data)
-  X_resid <- stats::residuals(mod_X)
+  for (k_df in df_candidates) {
+    # Spatial model for X
+    f_x <- stats::as.formula(
+      sprintf("%s ~ s(%s, %s, k = %d, bs = 'tp')",
+              covariate, coords[1], coords[2], k_df)
+    )
+    
+    mod_X   <- mgcv::gam(f_x, data = df_data)
+    X_resid <- stats::residuals(mod_X)
+    
+    df_tmp <- df_data
+    df_tmp$X_resid <- X_resid
+    
+    f_y <- stats::as.formula(
+      sprintf("%s ~ offset(log(E)) + X_resid + s(%s, %s, k = %d, bs = 'tp')",
+              outcome, coords[1], coords[2], k_df)
+    )
+    
+    model <- mgcv::gam(
+      f_y,
+      family = stats::poisson(),
+      data   = df_tmp
+    )
+    
+    metric <- select_spatial_plus_metric(
+      model = model,
+      data = df_tmp,
+      response = outcome,
+      criterion = error_criterion
+    )
+    
+    if (metric < best_metric) {
+      best_metric <- metric
+      best_model <- model
+      best_data <- df_tmp
+      best_k <- k_df
+    }
+  }
   
-  df_data$X_resid <- X_resid
+  if (is.null(best_model)) {
+    stop("Spatial+ Poisson model fitting failed for all candidate degrees of freedom.")
+  }
   
-  f_y <- stats::as.formula(
-    sprintf("%s ~ offset(log(E)) + X_resid + s(%s, %s, bs = 'tp')",
-            outcome, coords[1], coords[2])
-  )
-  
-  model <- mgcv::gam(
-    f_y,
-    family = stats::poisson(),
-    data   = df_data
-  )
-  
-  coefs <- stats::coef(model)
-  se    <- sqrt(diag(stats::vcov(model)))
+  coefs <- stats::coef(best_model)
+  se    <- sqrt(diag(stats::vcov(best_model)))
   z_crit <- stats::qnorm(1 - 0.05 / 2)
   
   list(
     name = "SpatPlus",
-    fit  = model,
+    fit  = best_model,
     beta = coefs["X_resid"],
     q025 = coefs["X_resid"] - z_crit * se["X_resid"],
-    q975 = coefs["X_resid"] + z_crit * se["X_resid"]
+    q975 = coefs["X_resid"] + z_crit * se["X_resid"],
+    k_sp = best_k,
+    error_metric = best_metric,
+    error_criterion = error_criterion,
+    data = best_data
   )
 }
 
@@ -62,7 +102,8 @@ run_poisson_models <- function(df_data,
                                W,
                                coords,
                                outcome   = "Y",
-                               covariate = "X") {
+                               covariate = "X",
+                               error_criterion = c("AIC", "BIC", "RMSE", "MAE", "deviance")) {
   
   stopifnot(
     all(c(outcome, covariate) %in% names(df_data)),
@@ -78,7 +119,14 @@ run_poisson_models <- function(df_data,
   hh_res   <- fit_model_hh(df_data, E, W, outcome, covariate)
   bsf_res  <- fit_model_bsf(df_data, E, W, outcome, covariate)
   spock_res <- fit_model_spock(df_data, E, W, coords, outcome, covariate)
-  splus_res <- fit_model_spatial_plus_poisson(df_data, E, coords, outcome, covariate)
+  splus_res <- fit_model_spatial_plus_poisson(
+    df_data,
+    E,
+    coords,
+    outcome,
+    covariate,
+    error_criterion = error_criterion
+  )
   me_res    <- fit_model_me(df_data, E, W, outcome, covariate)
   spec_df   <- fit_model_spectral(df_data, E, W, outcome, covariate)
   
