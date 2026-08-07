@@ -30,13 +30,17 @@ This directory contains the materials that will be submitted and therefore has t
 
 - `SS_template/ss-spatial_confounding.tex`: main Statistics Surveys manuscript and primary source for the paper's claims, notation, structure, and wording.
 - `sp_confounding.bib`: manuscript bibliography.
+- `SS_template/reviwers_replies/`: original decision-stage reports and the authoritative source for the reviewers' and Associate Editor's exact wording. The directory name is intentionally recorded with its current spelling.
+  - `AE_review_spatial_confounding.pdf`: Associate Editor's report for submission SS2602-001.
+  - `reviewer_1_spatial_confouding.rtf`: Reviewer 1's report.
+  - `reviwer_2_spatial_confounding.txt`: Reviewer 2's report.
 - `SS_template/review/response.tex`: response-letter format. Its current example content concerns a different paper; use it only as a structural template until its content is deliberately replaced.
 - `SS_template/review/references.bib`: response-letter bibliography.
-- `spatial_confounding_revision_blueprint.pdf`: consolidated blueprint of the substantive criticisms and proposed revision strategy for Reviewer 1, Reviewer 2, and the Associate Editor.
+- `spatial_confounding_revision_blueprint.pdf`: consolidated interpretation of the substantive criticisms and proposed revision strategy for Reviewer 1, Reviewer 2, and the Associate Editor. Check every attributed request against the original reports before acting on it or quoting it.
 - `images/`: manuscript figures, including updated empirical-result figures under `images/new_run/`.
 - `SS_template/`: Statistics Surveys class, styles, and supporting files needed to compile the manuscript.
 
-When sources disagree, first identify the discrepancy. Do not silently choose among the manuscript, blueprint, reviewer wording, response letter, code, or results.
+For the content of a criticism, the original report in `SS_template/reviwers_replies/` takes precedence over summaries in the revision blueprint or response letter. When other sources disagree, first identify the discrepancy. Do not silently choose among the manuscript, blueprint, reviewer wording, response letter, code, or results.
 
 ### Reference material: `aux_material/`
 
@@ -63,7 +67,7 @@ Assume R paths are relative to the repository root unless a script states otherw
 
 ## Working standards
 
-- Read the exact reviewer or editor request before proposing a response.
+- Read the exact request in the original reviewer or Associate Editor report before proposing a response; use the blueprint to support planning, not as a substitute for the report.
 - Trace factual and methodological statements to the manuscript, blueprint, cited literature, or reproducible output. Do not invent citations, results, page numbers, or reviewer language.
 - Keep terminology and mathematical notation consistent between the manuscript and response letter.
 - For code changes, record the command, seed, relevant package versions, and output location needed to reproduce the result.
