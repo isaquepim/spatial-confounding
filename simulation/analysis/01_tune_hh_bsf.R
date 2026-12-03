@@ -1,5 +1,5 @@
 # Calibrate the ngspatial proposal scale and validate HH/BSF convergence.
-# Run from the repository root after the 10-replication pilot.
+# Run from simulation/ before the full simulation.
 
 source("R/models/discrete_models.R")
 source("R/simulation_functions.R")
@@ -107,8 +107,8 @@ latent_chain_summary <- function(fits) {
   )
 }
 
-# Record the uncalibrated specification at commit 37c6f0a. The a.h and b.h
-# values are supplied by the wrapper but are inactive because sigma.h is absent.
+# Record the baseline model before tuning. The heterogeneity prior parameters
+# a.h and b.h are inactive because the model does not use sigma.h.
 specification <- vector("list", nrow(selected_cases))
 for (i in seq_len(nrow(selected_cases))) {
   case <- selected_cases[i, ]

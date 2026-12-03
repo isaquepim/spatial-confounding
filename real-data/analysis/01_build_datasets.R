@@ -3,5 +3,5 @@
 # to build all analysis-ready datasets in data/.
 # ------------------------------------------------------------------------- #
 source("data-raw/fetch_datasets.R")
-paths <- spconf_build_revision_data(getwd())
+paths <- build_paper_data(getwd())
 message("Built canonical datasets: ", paste(names(paths), collapse = ", "), ".")

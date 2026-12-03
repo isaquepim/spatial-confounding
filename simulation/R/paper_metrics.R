@@ -4,6 +4,9 @@ paper_metrics <- function(estimates) {
   cells <- split(estimates, do.call(interaction, c(estimates[keys], drop = TRUE)))
   rows <- lapply(cells, function(cell) {
     b <- cell$estimate[cell$success %in% TRUE]
+    # The output column 'oracle' stores the comparison reference. Depending
+    # on the method, this is the generating coefficient, an expected-response
+    # projection, or a conditional-mean refit with fitted quantities held fixed.
     ref <- cell$oracle[cell$success %in% TRUE]
     stopifnot(length(b) == 500L, all(is.finite(b)), all(is.finite(ref)))
     e <- b - ref

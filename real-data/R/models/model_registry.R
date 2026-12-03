@@ -1,4 +1,4 @@
-# Executable method registry for the Route A revision.
+# Methods and their eligibility for the paper’s datasets.
 #
 # Each row is one implementation route. Display labels may repeat when the
 # point-referenced and areal implementations are scientifically similar but
@@ -89,14 +89,6 @@ spconf_model_registry <- function() {
       "restricted thin-plate basis dimension, thin-QR projection, and smoothing method",
       "mgcv approximate frequentist confidence interval",
       "mgcv", "gam", "fit_rsr_gam"
-    ),
-    .spconf_registry_row(
-      "rsr_stan", "RSR (Stan)", "restricted",
-      "point_referenced|point_referenced_aggregated", "gaussian|binomial",
-      "delta", "stan",
-      "prospective dense-GP size ceiling, Matérn GP priors, four chains in bounded waves, warm-up, sampling, and HMC controls",
-      "Stan posterior equal-tail credible interval with HMC diagnostics",
-      "cmdstanr|posterior", "cmdstan_model|summarise_draws", "fit_model_rsr"
     ),
     .spconf_registry_row(
       "dsr", "DSR", "dsr",

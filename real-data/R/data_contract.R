@@ -1,5 +1,5 @@
 # Canonical data, graph, scaling, and provenance contracts for the six
-# empirical datasets selected for the Route A revision.
+# empirical datasets used in the paper.
 
 .spconf_require_package <- function(package, purpose) {
   if (!requireNamespace(package, quietly = TRUE)) {

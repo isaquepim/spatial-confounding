@@ -1,9 +1,9 @@
-# Run the statistical simulation study from the repository root.
-# Usage: Rscript analysis/04_run_simulations.R pilot 10
+# Run the statistical simulation study from simulation/.
+# Usage: Rscript analysis/02_run_simulations.R pilot 10
 
 source("R/models/continuous_gam_models.R")
 source("R/models/continuous_spde_inla.R")
-source("R/models/continuous_models.R")
+source("R/models/dsr.R")
 source("R/models/discrete_models.R")
 source("R/simulation_functions.R")
 
@@ -11,7 +11,7 @@ args <- commandArgs(trailingOnly = TRUE)
 run_type <- if (length(args)) args[1] else "pilot"
 n_rep <- if (length(args) >= 2L) as.integer(args[2]) else if (run_type == "pilot") 10L else 500L
 if (!run_type %in% c("pilot", "final") || !is.finite(n_rep) || n_rep < 1L) {
-  stop("Usage: Rscript analysis/04_run_simulations.R pilot 10 | final 500")
+  stop("Usage: Rscript analysis/02_run_simulations.R pilot 10 | final 500")
 }
 
 output_dir <- if (run_type == "pilot") "results/pilot" else "results/simulation"
@@ -465,6 +465,8 @@ ngspatial_result_row <- function(dataset, method) {
   row
 }
 
+# Model fits receive only the observed data. The latent field and generating
+# mean held in dataset are used to calculate comparison references separately.
 fit_point_dataset <- function(dataset) {
   dat <- dataset$data
   rows <- list()
@@ -550,6 +552,8 @@ fit_point_dataset <- function(dataset) {
   do.call(rbind, rows)
 }
 
+# Use the same Poisson counts, offsets, and graph for every areal method
+# within a replicate. Keep the whole eCAR curve as well as three summaries.
 fit_areal_dataset <- function(dataset) {
   dat <- dataset$data
   W <- dataset$W
@@ -1365,7 +1369,7 @@ if (run_type == "final") {
 if (run_type == "pilot" && n_rep == 10L) {
   message(paste(
     "HH/BSF convergence is calibrated separately by",
-    "analysis/05_tune_hh_bsf.R; the validated audit was not overwritten."
+    "analysis/01_tune_hh_bsf.R; the validated audit was not overwritten."
   ))
 }
 

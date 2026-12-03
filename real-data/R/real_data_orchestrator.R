@@ -1,4 +1,4 @@
-# Registry-driven orchestration for Route A real-data analyses (RUN-04--RUN-09).
+# Fit models to the six application datasets and save their results.
 #
 # This module defines functions only. Sourcing it never fits a model. Each call
 # to spconf_run_real_cell() handles exactly one dataset/method cell and writes a
@@ -24,21 +24,29 @@ spconf_load_real_analysis_code <- function(root = spconf_project_root(),
   invisible(files)
 }
 
+spconf_real_fit_seed <- function(dataset_id, method_id, master_seed) {
+  # Keep the original seed keys so renaming result folders does not change the fits.
+  seed_keys <- c(scotland = "RUN-04", slovenia = "RUN-05", pennsylvania = "RUN-06",
+                 dowry = "RUN-07", forestry = "RUN-08", gambia = "RUN-09")
+  label <- paste(seed_keys[[dataset_id]], dataset_id, method_id, sep = "::")
+  spconf_seed(label, master_seed)
+}
+
 spconf_real_dataset_specs <- function() {
   list(
-    scotland = list(task_id = "RUN-04", response = "Y", exposures = "X",
+    scotland = list(response = "Y", exposures = "X",
                     coords = NULL, offset = "E", trials = NULL),
-    slovenia = list(task_id = "RUN-05", response = "Y", exposures = "X",
+    slovenia = list(response = "Y", exposures = "X",
                     coords = NULL, offset = "E", trials = NULL),
-    pennsylvania = list(task_id = "RUN-06", response = "Y", exposures = "X",
+    pennsylvania = list(response = "Y", exposures = "X",
                         coords = NULL, offset = "E", trials = NULL),
-    dowry = list(task_id = "RUN-07", response = "Y", exposures = "X",
+    dowry = list(response = "Y", exposures = "X",
                  coords = NULL, offset = "E", trials = NULL),
-    forestry = list(task_id = "RUN-08", response = "ratio",
+    forestry = list(response = "ratio",
                     exposures = c("age", "tmin_may_yl0"),
                     coords = c("x_scaled", "y_scaled"), offset = NULL,
                     trials = NULL),
-    gambia = list(task_id = "RUN-09", response = "positive",
+    gambia = list(response = "positive",
                   exposures = c("netuse", "green"),
                   coords = c("x_scaled", "y_scaled"), offset = NULL,
                   trials = "total")
@@ -80,13 +88,6 @@ spconf_real_controls <- function(profile = c("production", "smoke")) {
                                   parallel = FALSE) else
       list(minit = 10000L, maxit = 50000L, verbose = FALSE, parallel = FALSE),
     moran_nsim = if (smoke) 19L else 999L,
-    stan = if (smoke) {
-      list(chains = 4L, parallel_chains = 2L, iter_warmup = 50L,
-           iter_sampling = 50L, refresh = 0L, max_dense_n = 400L)
-    } else {
-      list(chains = 4L, parallel_chains = 2L, iter_warmup = 1000L,
-           iter_sampling = 1000L, refresh = 100L, max_dense_n = 400L)
-    },
     spde_grid = if (smoke) {
       list(
         list(tuning_id = "mesh_primary", max_edge_fraction = c(0.10, 0.20),
@@ -522,6 +523,8 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
   response <- if (prepared$family_name == "binomial") {
     ".spconf_binomial_proportion"
   } else spec$response
+  # With a proportion response, binomial prior weights give the number of
+  # trials at each site. Gaussian forestry observations have no trial weights.
   weights <- if (prepared$family_name == "binomial") dat[[spec$trials]] else NULL
   terms <- spec$exposures
   family <- prepared$family
@@ -545,6 +548,8 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
       fit = result, details = list(k_sp = controls$k_sp, method = "REML")))
   }
   if (method_id == "spatial_plus_point") {
+    # Use the exposure residuals in the outcome model. In production, repeat
+    # both stages in the bootstrap so uncertainty includes the first fit.
     result <- do.call(fit_model_spatial_plus, c(common, list(
       coords = spec$coords, method_gam = "REML", weights = weights,
       k_candidates = controls$spatial_plus_k,
@@ -677,41 +682,9 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
                      ))
     ))
   }
-  if (method_id == "rsr_stan") {
-    null <- fit_model_ns_glm(dat, response, terms, family, weights)$fit
-    stan_controls <- .spconf_real_named_controls(
-      controls$stan,
-      c("chains", "parallel_chains", "iter_warmup", "iter_sampling",
-        "adapt_delta", "max_treedepth", "refresh", "max_dense_n"), method_id)
-    result <- do.call(fit_model_rsr, c(list(
-      dat = dat, response = response, covariates = terms, coords = spec$coords,
-      family = family, weights.trial = weights,
-      binomial_response = if (prepared$family_name == "binomial") "proportion" else NULL,
-      m_null = null, seed = seed
-    ), stan_controls))
-    attempts <- lapply(terms, function(term) {
-      draws <- result$beta_draws[, match(term, result$X_rsr_names)]
-      estimate <- mean(draws)
-      sd <- stats::sd(draws)
-      interval <- stats::quantile(draws, c(0.025, 0.975), names = FALSE)
-      attempt_id <- .spconf_real_attempt_id(dataset_id, method_id, term)
-      diagnostic <- result$diagnostics
-      diagnostics <- do.call(rbind, lapply(seq_len(nrow(diagnostic)), function(i) {
-        row <- diagnostic[i, ]
-        .spconf_real_diag(method_id, attempt_id, row$diagnostic, row$passed,
-                          row$required, row$value, row$threshold, row$detail)
-      }))
-      do.call(.spconf_real_interval_attempt, c(list(
-        dataset_id, method_id, "delta", term, "link_per_exposure_sd",
-        estimate, sd, interval[1L], interval[2L], "credible_equal_tail",
-        "Stan posterior equal-tail quantiles", diagnostics,
-        status = if (isTRUE(result$diagnostics_passed)) "ok" else "warning",
-        reason = "Stan fit failed one or more required HMC diagnostics."
-      ), .spconf_real_term_extras(object, term, estimate, interval[1L], interval[2L])))
-    })
-    return(list(attempts = attempts, fit = result, details = result$metadata))
-  }
   if (method_id == "dsr") {
+    # Random folds define the primary fit. Spatial blocks change what each
+    # nuisance model must predict and provide a separate sensitivity fit.
     dsr_controls <- .spconf_real_named_controls(
       controls$dsr, c("grid", "nuisance_control", "retain_nuisance_fits"),
       method_id)
@@ -1256,6 +1229,8 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
                                sensitivity_refit = !is.null(result$sensitivity))))
   }
   if (method_id == "spatial_plus_areal") {
+    # Small areal datasets cannot support the largest candidate bases.
+    # Cap the basis size in each stage at half the number of observations.
     requested_k_candidates <- controls$spatial_plus_k
     valid_k_candidates <- requested_k_candidates[
       requested_k_candidates >= 5L &
@@ -1391,6 +1366,7 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
   list(
     data = list(
       source = source_description,
+      input_hash = spconf_hash_object(object),
       support = resolution$dataset_support[[1L]],
       observation_id_hash = object$metadata$id_hash,
       spatial_object_hash = spatial_hash,
@@ -1417,7 +1393,7 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
         spconf_scientific_contract()$datasets[[dataset_id]]$eligibility_principle
       ),
       spatial_structure = registry_row$method_class[[1L]],
-      priors = if (registry_row$fit_route[[1L]] %in% c("inla", "stan", "package_graph_then_inla"))
+      priors = if (registry_row$fit_route[[1L]] %in% c("inla", "package_graph_then_inla"))
         "method-specific defaults and controls recorded in details" else "none",
       constraints = "method-specific graph, basis, or projection checks retained in diagnostics",
       tuning = list(profile = controls$profile, method = details),
@@ -1438,8 +1414,7 @@ spconf_real_methods <- function(dataset_id, include_ineligible = TRUE,
       control_hash = spconf_hash_object(controls),
       threads = spconf_runtime(1L),
       runtime_seconds = runtime_seconds, command = command,
-      task_id = spec$task_id,
-      restart_policy = "existing validated cell is reused unless force = TRUE"
+      restart_policy = "reuse a usable result when inputs, controls, seed and versions match"
     ),
     software_versions = versions,
     warnings = unique(as.character(warnings)),
@@ -1465,30 +1440,33 @@ spconf_run_real_cell <- function(dataset_id, method_id,
   spconf_apply_runtime(spconf_runtime(1L))
   root <- config$paths$root
   spec <- specs[[dataset_id]]
-  cell_id <- paste(dataset_id, method_id, sep = "--")
-  paths <- spconf_run_paths(config, spec$task_id, cell_id)
-  requested_control_hash <- spconf_hash_object(controls)
+  paths <- spconf_run_paths(config, dataset_id, method_id)
+  object <- .spconf_real_load_dataset(dataset_id, root, data_object)
+  resolution <- resolve_spconf_method(dataset_id, method_id)
+  seed <- spconf_real_fit_seed(dataset_id, method_id, config$master_seed)
+
+  # A result from a previous run is reusable only for the same data and fit.
+  # Retry failed fits, so a missing package or interrupted fit can be resolved.
   if (isTRUE(save) && file.exists(paths$result) && !isTRUE(force)) {
     existing <- readRDS(paths$result)
     validate_spconf_result_contract(existing)
-    existing_control_hash <- existing$metadata$computation$control_hash
-    if (is.character(existing_control_hash) &&
-        length(existing_control_hash) == 1L &&
-        identical(existing_control_hash, requested_control_hash)) {
+    metadata <- existing$metadata
+    versions <- .spconf_real_package_versions(resolution$package)
+    if (identical(metadata$data$input_hash, spconf_hash_object(object)) &&
+        identical(metadata$computation$control_hash, spconf_hash_object(controls)) &&
+        identical(metadata$computation$seed, seed) &&
+        identical(metadata$software_versions, versions) &&
+        any(existing$estimates$status %in% c("ok", "warning", "ineligible"))) {
       return(invisible(structure(existing,
         artifact_status = "reused", artifact_path = paths$result)))
     }
   }
 
-  object <- .spconf_real_load_dataset(dataset_id, root, data_object)
   prepared <- .spconf_real_prepare_data(dataset_id, object, spec)
-  resolution <- resolve_spconf_method(dataset_id, method_id)
   effect_scale <- "link_per_exposure_sd"
-  seed <- spconf_seed(paste(spec$task_id, dataset_id, method_id, sep = "::"),
-                      config$master_seed)
   if (is.null(command)) {
     command <- sprintf(
-      "Rscript --vanilla analysis/04_run_real_data.R --dataset %s --method %s --profile %s --run-id %s",
+      "Rscript --vanilla analysis/02_run_real_data.R --dataset %s --method %s --profile %s --run-id %s",
       dataset_id, method_id, controls$profile, config$run_id
     )
   }

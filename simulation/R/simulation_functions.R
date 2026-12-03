@@ -1,6 +1,6 @@
 # Statistical simulation helpers -------------------------------------------
-# Data-generating fields are retained only for known-target oracle calculations
-# and are never supplied to fitted methods.
+# The estimator is fitted to the simulated response. The known conditional
+# mean is saved separately for the comparison references in the supplement.
 
 simulation_scenarios <- function() {
   data.frame(
@@ -196,6 +196,9 @@ poisson_projection_oracle <- function(mu, data, E, covariate = "X",
   unname(fit$coefficients[match(covariate, colnames(X))])
 }
 
+# Evaluate the expected fitting criterion at the known conditional mean.
+# Keep the fitted smoothing penalty, exposure residuals, and spatial basis.
+# This reference describes the fitted specification on this realization.
 gam_fixed_smoothing_oracle <- function(fit, data, mu, term,
                                        family = stats::gaussian()) {
   response <- all.vars(stats::formula(fit))[1]

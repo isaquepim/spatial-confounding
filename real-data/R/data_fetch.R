@@ -37,24 +37,6 @@ fetch_slovenia_raw <- function() {
   env$slovenia
 }
 
-# US INFANT MORTALITY --------------------------------------------------------
-
-fetch_infant_raw <- function() {
-  if (!requireNamespace("ngspatial", quietly = TRUE)) {
-    stop("Package 'ngspatial' is required to fetch the infant data.")
-  }
-
-  env <- new.env(parent = emptyenv())
-  utils::data("infant", package = "ngspatial", envir = env)
-  utils::data("A",       package = "ngspatial", envir = env)
-
-  # 'A' is the adjacency matrix used as W
-  list(
-    infant = env$infant,
-    A      = env$A
-  )
-}
-
 # MALARIA IN GAMBIA ----------------------------------------------------------
 
 fetch_gambia_raw <- function() {
@@ -94,25 +76,11 @@ fetch_pennLC_raw <- function() {
   utils::data("pennLC_sf", package = "SpatialEpi", envir = env)
   utils::data("pennLC", package = "SpatialEpi", envir = env)
 
-  # In your existing code you use both pennLC and pennLC_sf
+  # The polygon object supplies county boundaries; pennLC supplies the counts and covariates.
   list(
     pennLC    = env$pennLC,
     pennLC_sf = env$pennLC_sf
   )
-}
-
-# SIDS -----------------------------------------------------------------------
-
-fetch_sids_raw <- function() {
-  if (!requireNamespace("spData", quietly = TRUE)) {
-    stop("Package 'spData' is required to fetch the SIDS data.")
-  }
-  if (!requireNamespace("sf", quietly = TRUE)) {
-    stop("Package 'sf' is required to read the SIDS shapefile.")
-  }
-
-  path <- system.file("shapes/sids.gpkg", package = "spData")[1]
-  sf::st_read(path, quiet = TRUE)
 }
 
 # DOWRY DEATHS (INDIA) -------------------------------------------------------
@@ -130,72 +98,3 @@ fetch_dowry_raw <- function(path = "data-raw/Dowry_death_2001.Rdata") {
     Data  = env$Data
   )
 }
-
-# LOA LOA WORM ---------------------------------------------------------------
-
-fetch_loaloa_raw <- function() {
-  if (!requireNamespace("RiskMap", quietly = TRUE)) {
-    stop("Package 'RiskMap' is required to fetch the loaloa data.")
-  }
-
-  env <- new.env(parent = emptyenv())
-  utils::data("loaloa", package = "RiskMap", envir = env)
-
-  env$loaloa
-}
-
-# COVID US (Guan 2022) ------------------------------------------------------
-
-fetch_covid_us_raw <- function(
-    adj_path  = "data-raw/county_neighborhood_matrix.txt",
-    data_path = "data-raw/covid_data2.txt"
-) {
-  if (!file.exists(adj_path)) {
-    stop("Adjacency file not found at: ", adj_path)
-  }
-  if (!file.exists(data_path)) {
-    stop("COVID data file not found at: ", data_path)
-  }
-
-  adj_matrix <- as.matrix(utils::read.table(file = adj_path))
-  covid_df   <- utils::read.table(file = data_path, header = TRUE)
-
-  list(
-    adj_matrix = adj_matrix,
-    covid      = covid_df
-  )
-}
-
-
-# Selected six-dataset revision scope ---------------------------------------
-
-fetch_revision_raw <- function(
-    dowry_path = "data-raw/Dowry_death_2001.Rdata",
-    forestry_path = "data-raw/defol_2013.Rdata"
-) {
-  list(
-    scotland  = fetch_scotland_raw(),
-    slovenia  = fetch_slovenia_raw(),
-    pennLC    = fetch_pennLC_raw(),
-    dowry     = fetch_dowry_raw(path = dowry_path),
-    forestry  = fetch_forestry_raw(path = forestry_path),
-    gambia    = fetch_gambia_raw()
-  )
-}
-
-# Legacy/reference convenience wrapper. It is intentionally not used by the
-# selected revision build, but remains available with its original broad scope.
-fetch_all_raw <- function(dowry_path = "data-raw/Dowry_death_2001.Rdata") {
-  list(
-    scotland = fetch_scotland_raw(),
-    slovenia = fetch_slovenia_raw(),
-    infant = fetch_infant_raw(),
-    gambia = fetch_gambia_raw(),
-    pennLC = fetch_pennLC_raw(),
-    sids = fetch_sids_raw(),
-    dowry = fetch_dowry_raw(path = dowry_path),
-    loaloa = fetch_loaloa_raw(),
-    covid_us = fetch_covid_us_raw()
-  )
-}
-

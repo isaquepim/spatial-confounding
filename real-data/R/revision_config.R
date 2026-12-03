@@ -61,7 +61,6 @@ spconf_paths <- function(root = spconf_project_root(),
     root = root,
     analysis = file.path(root, "analysis"),
     r = file.path(root, "R"),
-    stan = file.path(root, "stan"),
     data_raw = file.path(root, "data-raw"),
     data = file.path(root, "data"),
     artifacts = file.path(root, artifact_root)
@@ -162,13 +161,13 @@ spconf_config <- function(root = spconf_project_root(),
   )
 }
 
-spconf_run_paths <- function(config, task_id, cell_id) {
+spconf_run_paths <- function(config, dataset_id, method_id) {
   if (!is.list(config) || is.null(config$paths$artifacts) || is.null(config$run_id)) {
     stop("'config' is not a valid spconf configuration.", call. = FALSE)
   }
-  task_id <- .spconf_safe_segment(task_id, "task_id")
-  cell_id <- .spconf_safe_segment(cell_id, "cell_id")
-  directory <- file.path(config$paths$artifacts, config$run_id, task_id, cell_id)
+  dataset_id <- .spconf_safe_segment(dataset_id, "dataset_id")
+  method_id <- .spconf_safe_segment(method_id, "method_id")
+  directory <- file.path(config$paths$artifacts, config$run_id, dataset_id, method_id)
 
   list(
     directory = directory,

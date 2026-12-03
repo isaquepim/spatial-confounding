@@ -1,4 +1,4 @@
-# Scientific contract for the Route A revision.
+# Modeling assumptions and target coefficients for the paper.
 #
 # This file is deliberately base R so every analysis can load the same target
 # definitions before optional spatial-model packages are attached.
@@ -204,7 +204,6 @@ spconf_scientific_contract <- function() {
 
   list(
     schema_version = "1.0.0",
-    revision_route = "A",
     layers = layers,
     estimands = estimands,
     identities = c(

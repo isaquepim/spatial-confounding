@@ -1,9 +1,7 @@
 #!/usr/bin/env Rscript
 
-# Execute one restartable Route A real-data dataset/method cell.
-# No default dataset or method is supplied: accidental all-method runs are not
-# permitted. Use --profile smoke for implementation checks and --profile
-# production only for evidence-grade settings.
+# Fit one model to one application dataset. Completed fits can be reused.
+# Use --profile smoke for a quick check or --profile production for the paper settings.
 
 parse_real_args <- function(args) {
   allowed <- c("--dataset", "--method", "--profile", "--run-id", "--force")
@@ -39,7 +37,7 @@ spconf_load_real_analysis_code()
 arguments <- parse_real_args(commandArgs(trailingOnly = TRUE))
 profile <- match.arg(arguments$profile, c("smoke", "production"))
 config <- spconf_config(run_id = arguments[["run-id"]], workers = 1L)
-command <- paste(c("Rscript --vanilla analysis/04_run_real_data.R",
+command <- paste(c("Rscript --vanilla analysis/02_run_real_data.R",
                    commandArgs(trailingOnly = TRUE)), collapse = " ")
 result <- spconf_run_real_cell(
   dataset_id = arguments$dataset,

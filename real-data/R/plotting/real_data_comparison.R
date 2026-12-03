@@ -1,5 +1,37 @@
 # Plotting functions used for the three published figures.
 
+spconf_figure_methods <- function() {
+  data.frame(
+    method_id = c("ns_areal", "ns_point", "bym", "sp_gam", "spde", "moran_ef",
+                  "hh", "bsf", "spock", "rsr_gam",
+                  "spatial_plus_areal", "spatial_plus_point", "gsem", "dsr", "spectral_ecar"),
+    label = c("NS", "NS", "BYM", "Spatial GAM", "SPDE", "MEF", "HH", "BSF",
+              "SPOCK", "RSR (GAM)", "Spatial+", "Spatial+",
+              "gSEM", "DSR", "eCAR"),
+    order = seq_len(15L),
+    group = c(rep("Baseline", 2), rep("Spatial dependence", 3),
+              rep("Filtering / restriction", 5), rep("Residualization", 4), "Spectral adjustment"),
+    stringsAsFactors = FALSE
+  )
+}
+
+spconf_spectral_display_points <- function(path) {
+  out <- list()
+  cells <- split(path, interaction(path$dataset_id, path$term, drop = TRUE))
+  for (cell in cells) {
+    cell <- cell[order(cell$frequency_fraction), , drop = FALSE]
+    fractions <- c(0.25, 0.50, 0.75)
+    # Retain the old low/medium/high indices: 250, 500, 750 for a 1000-row path.
+    indices <- pmax(1L, as.integer(round(fractions * nrow(cell))))
+    sampled <- cell[indices, , drop = FALSE]
+    sampled$display_label <- c("eCAR: low", "eCAR: medium", "eCAR: high")
+    sampled$variant_order <- seq_len(3)
+    sampled$display_frequency_requested <- fractions
+    out[[length(out) + 1L]] <- sampled
+  }
+  dplyr::bind_rows(out)
+}
+
 spconf_figure_panel_title <- function(dataset, term) {
   names <- c(scotland = "Scotland: lip cancer", slovenia = "Slovenia: stomach cancer",
              pennsylvania = "Pennsylvania: lung cancer", dowry = "Uttar Pradesh: dowry deaths",
@@ -7,17 +39,6 @@ spconf_figure_panel_title <- function(dataset, term) {
   exposures <- c(age = "Tree age", tmin_may_yl0 = "May temperature",
                  green = "Greenness", netuse = "Mosquito-net use")
   if (term == "X") unname(names[dataset]) else paste0(names[dataset], ": ", exposures[term])
-}
-
-spconf_figure_note <- function(data, full = FALSE) {
-  notes <- "Effects per one SD of the original exposure; intervals retain their recorded construction."
-  if (any(data$status == "warning")) notes <- c(notes, "* Recorded advisory diagnostic or uncertainty limitation; see audit tables.")
-  if (any(data$status == "failed")) notes <- c(notes, "Failed = required diagnostics not met; no inferential estimate displayed.")
-  if (any(data$method_id == "spectral_ecar")) notes <- c(notes,
-    "eCAR low / medium / high: 25 / 50 / 75% of the frequency grid; one fitted curve.")
-  if (!full && any(data$method_id %in% c("hh", "bsf", "spde"))) notes <- c(notes,
-    "Compact view: HH/BSF use 10 vectors; SPDE uses the primary mesh. Full views retain every variant.")
-  paste(notes, collapse = "\n")
 }
 
 spconf_plot_forest_panel <- function(data, dataset, term, legend = TRUE) {
