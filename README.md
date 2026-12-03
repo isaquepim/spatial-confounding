@@ -1,153 +1,65 @@
 # Spatial Confounding
 
-Repository for spatial confounding analysis comparing various spatial and non-spatial statistical models across continuous and discrete response settings.
+Code for *Spatial Confounding: A review of concepts, challenges, and current approaches* (Statistics Surveys, SS159).
 
-## Project Structure
+## Reproduce the figures and simulation tables
 
-- **analysis/**: Main analysis scripts to run the pipeline
-  - `01_build_datasets.R`: Prepare all datasets for analysis
-  - `02_fit_real_continuous.R`: Fit continuous-response spatial models
-  - `03_fit_real_discrete.R`: Fit Poisson areal models
-  
-- **R/**: Core functionality
-  - `data_fetch.R`: Functions to fetch raw datasets
-  - `data_prepare.R`: Dataset preparation and standardization
-  - `models/`: Model implementations (continuous and discrete)
-  - `plotting/`: Visualization utilities
-  
-- **stan/**: Stan model definitions
-  - `rsr_gp_glmm_opt.stan`: Gaussian Process GLMM for RSR models
-  
-- **data-raw/**: Raw datasets and data fetching scripts
-
-## System Requirements
-
-- **R**: Version 4.0 or later
-- For **Stan-based models**: CmdStanR with a working C++ compiler (optional; GAM alternatives available)
-- **INLA**: Requires R version compatibility (see INLA documentation)
-
-## Installation & Dependencies
-
-### Core Dependencies
-
-The project requires the following R packages:
-
-**Data & General Purpose:**
-- `tidyverse` (includes `dplyr`, `ggplot2`)
-- `sf` - Spatial data structures and operations
-- `spdep` - Spatial dependence analysis and adjacency matrices
-- `scales` - Numeric transformations and rescaling
-
-**Statistical Modeling:**
-- `mgcv` - Generalized Additive Models (GAM)
-- `INLA` - Integrated Nested Laplace Approximation
-- `cmdstanr` - Stan interface (for RSR models via Stan)
-- `posterior` - Working with Stan posterior samples
-- `MASS` - Statistical functions
-
-**Spatial Data Sources (for datasets):**
-- `SpatialEpi` - Scotland lip cancer and North Carolina SIDS
-- `RASCO` - Slovenia stomach cancer data
-- `ngspatial` - US infant mortality data
-- `geoR` - Geostatistical data (Ohio radon)
-- `spData` - Spatial data for examples
-- `RiskMap` - Malaria in Gambia data
-- `eCAR` - Conditional autoregressive models
-
-## Quick Start
-
-### Step 1: Build Datasets
-
-Prepare all analysis datasets by running:
+Install the two plotting packages in R:
 
 ```r
-source("data-raw/fetch_datasets.R")
+install.packages(c("ggplot2", "patchwork"), repos = "https://cloud.r-project.org")
 ```
 
-This will:
-- Fetch raw datasets from external packages
-- Standardize and prepare them for modeling
-- Save prepared datasets to `data/`
-- Create necessary `data/` directory if it doesn't exist
+From the repository root:
 
-Expected output: Files saved in the `data/` directory
-- `lip_cancer_data.RData`
-- `slovenia_data.RData`
-- `infant_data.RData`
-- `sids_data.RData`
-- `lung_cancer_data.RData`
-- `dowry_data.RData`
-- `gambia_data.RData`
-- `ohio_radon_data.RData`
+```sh
+(cd real-data && Rscript reproduce_figures.R)
+(cd simulation && Rscript reproduce_tables.R)
+```
 
-### Step 2: Fit Continuous-Response Models
+The three PDFs go to `real-data/output/` and the numeric tables go to
+`simulation/output/`. The scripts use the estimates saved for the paper,
+including the retained forestry DSR estimates. The plots were drawn with
+R 4.4.3, ggplot2 3.5.1, patchwork 1.2.0, and the Cairo PDF device.
 
-Analyze continuous spatial data (forestry defoliation, malaria prevalence):
+## Refit the models
+
+Use R 4.4.3 and install the additional packages:
 
 ```r
-source("analysis/02_fit_real_continuous.R")
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+install.packages(c("boot", "coda", "digest", "dplyr", "eCAR", "fmesher",
+                   "geoR", "GpGp", "mgcv", "ngspatial", "posterior", "remotes",
+                   "sf", "sp", "SpatialEpi", "spatialreg", "spdep", "tibble"))
+remotes::install_version("INLA", "24.06.27",
+  repos = c(getOption("repos"), INLA = "https://inla.r-inla-download.org/R/stable"),
+  upgrade = "never")
+remotes::install_github("DouglasMesquita/RASCO@9bd729da0145e5af33a2d884d2f40a0f6f0a8f96",
+  upgrade = "never")
 ```
 
-This script fits the following models:
-- **NS**: Non-spatial GLM
-- **SP**: Spatial GAM with thin-plate splines
-- **SP+**: Spatial+ (with confounding adjustment)
-- **SPDE**: INLA SPDE model
-- **GSEM**: Gaussian Spatial Error Model
-- **RSR**: Gaussian Process GLMM (via Stan or GAM)
+On Linux, building packages from source requires a compiler, and `sf` needs
+GDAL, GEOS, PROJ, and UDUNITS2 development libraries.
+The original fits used mgcv 1.9-1, GpGp 1.0.0, ngspatial 1.2-2, and eCAR 0.1.2.
 
-Output: Estimates and plots saved to `images/results/continuous/`
-
-### Step 3: Fit Discrete-Response (Areal) Models
-
-Analyze areal disease count data from multiple regions:
-
-```r
-source("analysis/03_fit_real_discrete.R")
+```sh
+(cd real-data && Rscript refit.R)
+cd simulation
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+Rscript analysis/05_tune_hh_bsf.R
+Rscript analysis/04_run_simulations.R final 500
+Rscript analysis/06_summarise_final_simulations.R
 ```
 
-Datasets analyzed:
-- Scotland lip cancer
-- Slovenia stomach cancer
-- Pennsylvania lung cancer
-- Dowry deaths (India)
-- US SIDS
+Real-data refits go to `real-data/revision-artifacts/`. Data come from the
+listed R packages and two original inputs downloaded from a pinned public
+commit. The simulation saves checkpoints and tables under
+`simulation/results/simulation/`. The full simulation took about 46 hours
+in the recorded run. For a smaller run, use
+`Rscript analysis/04_run_simulations.R pilot 1` from `simulation/`.
+Pilot outputs are written to `simulation/results/pilot/`.
 
-Models fitted:
-- **NS**: Non-spatial GLM
-- **BYM**: Besag-York-Mollié (CAR/ICAR model)
-- **ME**: Moran eigenvector filtering
-- **HH**: Hughes-Haran RSR
-- **BSF**: Bayesian Spectral Filtering
-- **SPOCK**: SPOCK + Besag hybrid
-- **SpatPlus**: Spatial+ for Poisson
-- **Spectral**: Spectral methods (25%, 50%, 75%, 100% of eigenvalues)
-
-Output: Estimates and maps saved to `images/results/discrete/`
-
-## Model Registry
-
-Available models can be accessed via:
-
-```r
-source("R/models/model_registry.R")
-# Continuous models
-continuous_model_registry
-
-# Discrete (areal) models
-discrete_model_registry
-```
-
-## Outputs
-
-Analysis outputs are organized in `images/results/`:
-
-- **continuous/**: Continuous-response model estimates and plots
-- **discrete/**: Discrete (areal) model estimates and maps
-
-## Notes
-
-- The project is configured as an RStudio project (`spatial-confounding.Rproj`)
-- All file paths assume the working directory is the project root
-- INLA installation may require additional system dependencies (see INLA documentation)
-- Stan models require a C++ toolchain; CmdStanR can verify this with `cmdstanr::check_cmdstan_toolchain()`
+The figure script uses the published estimates on every run, including after
+a refit, so readers can reproduce the paper and compare independently fitted
+results with the published values.
